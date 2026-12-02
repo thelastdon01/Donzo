@@ -1,0 +1,53 @@
+name: Build iOS app (unsigned IPA)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-build
+  cancel-in-progress: false
+
+jobs:
+  build-ios:
+    runs-on: macos-14
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Download Donzos source
+        run: |
+          curl -L --retry 3 -o donzos-source.zip "https://drive.usercontent.google.com/download?id=1mfJGnCId-Vxw9WkcLwcAS5DwP2BVtHfz&export=download&confirm=t"
+          unzip -t donzos-source.zip
+          unzip -o donzos-source.zip
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate the iOS project
+        run: npx cap add ios
+
+      - name: Sync web app into the iOS project
+        run: npx cap sync ios
+
+      - name: Build unsigned app
+        working-directory: ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App \
+            -configuration Release -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" build
+
+      - name: Package unsigned IPA
+        working-directory: ios/App
+        run: |
+          mkdir -p Payload
+          cp -r "build/Build/Products/Release-iphoneos/App.app" Payload/
+          zip -r Donzos-unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Donzos-unsigned-ipa
+          path: ios/App/Donzos-unsigned.ipa
