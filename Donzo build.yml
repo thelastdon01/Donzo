@@ -3,6 +3,10 @@ name: Build iOS app (unsigned IPA)
 on:
   workflow_dispatch:
 
+concurrency:
+  group: ios-build
+  cancel-in-progress: false
+
 jobs:
   build-ios:
     runs-on: macos-14
@@ -13,7 +17,8 @@ jobs:
 
       - name: Download Donzos source
         run: |
-          curl -L -o donzos-source.zip "https://drive.usercontent.google.com/download?id=1mfJGnCId-Vxw9WkcLwcAS5DwP2BVtHfz&export=download&confirm=t"
+          curl -L --retry 3 -o donzos-source.zip "https://drive.usercontent.google.com/download?id=1mfJGnCId-Vxw9WkcLwcAS5DwP2BVtHfz&export=download&confirm=t"
+          unzip -t donzos-source.zip
           unzip -o donzos-source.zip
 
       - name: Install dependencies
